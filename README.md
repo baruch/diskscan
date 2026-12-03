@@ -26,8 +26,11 @@ SD Cards and NVMe devices are not currently scannable with this tool.
 This project is using CMake, on Debian/Ubuntu it is as simple as:
     apt-get install cmake make libtinfo-dev libncurses5-dev zlib1g-dev python-yaml
 
-For RedHat/SuSe based distros you need to install ninja-build first and then:
+For RedHat based distros you need to install ninja-build first and then:
     yum install compat-libtermcap libtermcap-devel cmake python-yaml zlib-devel
+
+For SLES/openSUSE:
+    zypper install cmake make ncurses-devel python3-PyYAML zlib-devel
 
 A Makefile is provided to avoid learning the ninja commands and do the non-build stuff (install, etc.)
 
