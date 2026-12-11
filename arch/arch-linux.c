@@ -408,16 +408,19 @@ int disk_dev_read_cap(disk_dev_t *dev, uint64_t *size_bytes, uint64_t *sector_si
 	if (ret < 0)
 		return -1;
 
-	uint32_t size_bytes_32;
+	uint32_t max_lba_32;
 	uint32_t block_size;
-	if (!parse_read_capacity_10(buf, buf_read, &size_bytes_32, &block_size))
+	if (!parse_read_capacity_10(buf, buf_read, &max_lba_32, &block_size))
 		return -1;
 
 	if (sense_read > 0) // TODO: Parse to see if real error or something we can ignore
 		return -1;
 
-	if (size_bytes_32 < 0xFFFFFFFF) {
-		*size_bytes = (uint64_t)size_bytes_32 * 512;
+	if (max_lba_32 < 0xFFFFFFFF) {
+		// READ CAPACITY returns the LBA of the last block, so the number of
+		// blocks is max_lba + 1. Use the reported logical block size rather
+		// than assuming 512 bytes, otherwise 4Kn drives report 1/8 the size.
+		*size_bytes = ((uint64_t)max_lba_32 + 1) * block_size;
 		dev->sector_size = *sector_size = block_size;
 		return 0;
 	}
@@ -431,10 +434,11 @@ int disk_dev_read_cap(disk_dev_t *dev, uint64_t *size_bytes, uint64_t *sector_si
 	if (sense_read > 0) // TODO: Parse to see if real error or something we can ignore
 		return -1;
 
+	// size_bytes temporarily holds the last LBA returned by READ CAPACITY 16.
 	if (!parse_read_capacity_16_simple(buf, buf_read, size_bytes, &block_size))
 		return -1;
 
-	*size_bytes *= 512;
+	*size_bytes = (*size_bytes + 1) * block_size;
 	dev->sector_size = *sector_size = block_size;
 	return 0;
 }
